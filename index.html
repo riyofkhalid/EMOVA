@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحليل الحركة</title>
+<meta name="description" content="لوحة تقرأ النظر وتعابير الوجه والوقفة وحركة اليدين من الكاميرا مباشرة، داخل جهازك.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07151c;--pan:#0c212b;--line:#1f4350;--ink:#e4f3f4;--soft:#8fb0b8;--teal:#74d8ca;--or:#ffa552}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans Arabic","Geeza Pro",Tahoma,sans-serif}
+#app{max-width:1400px;margin:auto;padding:10px;display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr))}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header p{margin:0;color:var(--soft);flex:1;font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 18px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+button.go{background:var(--teal);color:#06211f;border:0}button:disabled{opacity:.5}button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.p{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:10px 12px;grid-column:span 2}
+.p h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+.p h2 b{color:var(--teal);font-weight:700;text-align:end}.p h2 b.w{color:var(--or)}
+.p canvas{display:block;width:100%;background:#061017;border-radius:4px}
+#cam{grid-column:span 4;grid-row:span 2;position:relative;padding:0;overflow:hidden;aspect-ratio:4/3;background:#040b0f}
+#cal{position:absolute;inset-inline:0;bottom:16px;margin:auto;width:max-content;max-width:90%;background:#040b0fe0;padding:6px 16px;border-radius:6px;font-size:16px}
+#cam video,#cam>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:none}
+#cam video.mir{transform:scaleX(-1)}#cam video{filter:saturate(.55) brightness(.85)}
+#msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:20px;background:#040b0fd9;font-size:17px;white-space:pre-line}
+.eye{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;align-items:center}
+dl{margin:8px 0 0;font-variant-numeric:tabular-nums}dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:4px 0}dt{color:var(--soft)}dd{margin:0;font-weight:500}
+.m{display:grid;grid-template-columns:7em minmax(0,1fr) 2.6em;gap:8px;align-items:center;padding:3px 0;font-variant-numeric:tabular-nums}
+.m i{height:7px;background:#061017;border-radius:4px;overflow:hidden}.m i span{display:block;height:100%;width:0;background:var(--teal)}.m em{font-style:normal;text-align:end;color:var(--soft)}
+#fing{grid-column:span 4}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.two h3{font-size:14px;font-weight:500;margin:0 0 6px;display:flex;justify-content:space-between}.two h3 b{color:var(--teal)}.two canvas{margin-bottom:6px}
+#wave{grid-column:1/-1}#wave canvas{height:235px}
+#log ol{list-style:none;margin:0;padding:0;height:290px;overflow-y:auto}#log li button{all:unset;cursor:pointer;color:var(--teal);text-decoration:underline;padding-inline-end:6px}#log li button:focus-visible{outline:2px solid var(--or)}
+#pick{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#file{position:absolute;opacity:0;width:1px;height:1px}#pick label{display:inline-flex;align-items:center;font-weight:700;min-height:44px;padding:6px 18px;border-radius:6px;border:1px solid var(--teal);color:var(--teal);cursor:pointer}#file:focus-visible+label{outline:3px solid var(--or);outline-offset:2px}
+#msg small{font-size:13px;color:var(--soft);max-width:52ch}
+#bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}#who{display:flex;flex-wrap:wrap;gap:8px}#who button{display:flex;align-items:center;gap:8px}#who i{width:12px;height:12px;border-radius:50%}#who button[aria-pressed=true]{background:var(--pan);border-color:var(--ink)}#who button.gone{opacity:.55}
+#ctl{display:flex;align-items:center;gap:8px;flex:1 1 300px;direction:ltr}#ctl input{flex:1;accent-color:var(--teal);height:44px;min-width:60px}#ctl span{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#sum,#voc{grid-column:1/-1}#voc>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}#voc canvas{height:215px}#voc dl{margin:0}#voc p{margin:6px 0 0;color:var(--soft);font-size:13px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:620px;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--soft)}th,td{text-align:start;padding:7px 10px 7px 0;border-top:1px solid var(--line)}tr:first-child th{border:0}td b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px}tr.on td{color:var(--teal)}#log li{display:flex;gap:12px;border-top:1px solid var(--line);padding:4px 0}#log time{color:var(--soft);font-variant-numeric:tabular-nums}
+footer{grid-column:1/-1;color:var(--soft);font-size:13px}
+@media(max-width:460px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){#voc>div{grid-template-columns:minmax(0,1fr)}.p,#cam,#wave,#fing{grid-column:1/-1}#log ol{height:220px}}
+</style>
+</head>
+<body><div id="app">
+<header><p id="stat">التحليل متوقف</p><button id="lang" lang="en">English</button><button id="zero" disabled>إعادة الضبط</button><button id="stop" disabled>إيقاف</button></header>
+<div id="bar" hidden><div id="who"></div><div id="ctl" hidden><button id="play"></button><input id="seek" type="range" min="0" max="1" step="0.05" value="0"><span id="tm"></span><button id="rate">1×</button><button id="snd"></button></div></div>
+<div class="p" id="cam"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="cal" hidden>ضبط المرجع: ناظر العدسة لحظة</div><div id="msg"><span id="txt" role="status">الفيديو والصوت يتحللون داخل جهازك وما ينحفظون</span><div id="pick"><button class="go" id="go">تشغيل الكاميرا</button><input id="file" type="file" accept="video/*"><label for="file">رفع فيديو</label></div><small id="priv">الفيديو والصوت ما يطلعون من جهازك. مكتبة Google للقراءة ترسل لها أرقام أداء واستخدام فقط، وتشغيلك للتحليل يعني موافقتك. استخدمه على نفسك أو على ناس موافقين.</small></div></div>
+<div class="p"><h2>العيون <b id="hEye">—</b></h2><div class="eye"><canvas id="eyes" width="480" height="150"></canvas><canvas id="pad" width="176" height="176"></canvas></div><dl id="dEye"></dl></div>
+<div class="p"><h2>الفم <b id="hMouth">—</b></h2><canvas id="mouth" width="480" height="200"></canvas><dl id="dMouth"></dl></div>
+<div class="p"><h2>تعابير الوجه <b id="hFace">—</b></h2><div id="bars"></div></div>
+<div class="p"><h2>الرأس والوقفة <b id="hBody">—</b></h2><dl id="dBody"></dl></div>
+<div class="p"><h2>الجسم كامل <b id="hFull">—</b></h2><dl id="dFull"></dl></div>
+<div class="p" id="fing"><h2>اليدين <b id="hHand">—</b></h2><div class="two"><div><h3><span>اليد اليمنى</span><b id="gR">—</b></h3><canvas id="hR" width="400" height="230"></canvas></div><div><h3><span>اليد اليسرى</span><b id="gL">—</b></h3><canvas id="hL" width="400" height="230"></canvas></div></div><dl id="dHand"></dl></div>
+<div class="p" id="log"><h2>سجل الحركات</h2><ol></ol></div>
+<div class="p" id="voc"><h2>الصوت والنبرة <b id="hVoc">—</b></h2><div><canvas id="vw"></canvas><dl id="dVoc"></dl></div><p>الخط البرتقالي طبقة الصوت، والأخضر مستواه. الموسيقى والضجيج وتداخل الأصوات تأثر على الدقة.</p></div>
+<div class="p" id="sum" hidden><h2>مقارنة الأشخاص</h2><div class="scroll"><table id="tab"></table></div></div>
+<div class="p" id="wave"><h2>الحركة في آخر 20 ثانية</h2><canvas id="w"></canvas></div>
+<footer>القراءات تقريبية وتصف الحركة الظاهرة فقط، وما تحدد المشاعر أو النوايا. اليمين واليسار من جهة الشخص نفسه.</footer>
+</div>
+<script type="module">
+const LIB='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35',M='https://storage.googleapis.com/mediapipe-models/';
+const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d'),TEAL='#74d8ca',OR='#ffa552';
+const ring=[[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246],[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466]];
+const LIP=[[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185],[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191]];
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+const FING=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+const BARS=['ابتسامة','رفع الحواجب','عقد الحواجب','فتح الفم','ضغط الشفايف','تضييق العين'];
+const ROWS=[['النظر يمين ويسار',TEAL,1],['فتح العين','#b9a7ff',0],['حركة الفم',OR,0],['حركة اليدين','#ff8fa3',0],['حركة الجسم','#9fd06a',0]];
+const FULL=['الجزء الظاهر','الذراع اليمنى','الذراع اليسرى','الكوع الأيمن','الكوع الأيسر','الركبة اليمنى','الركبة اليسرى','الرجلين'];
+const VR=['مستوى الصوت','طبقة الصوت','تنوع النبرة','اتجاه النبرة','سرعة الكلام','الوقفات','وقت الكلام'];
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+const COL=[OR,'#6fb7ff','#e58bff','#b6e05c','#ffd84d','#ff7f7f'];
+// الصوت: كل 50 ملي ثانية نقيس المستوى (dB) والطبقة (Hz)
+const HOP=.05;let A=[],aok=false,ac,an,buf,rate,lastA=0,floor=-60,gate=-50,VO={st:{},log:[]},spk=0,pz=0,lastV=-9,med=0;
+let face,pose,hand,stream,url,run=false,file=false,mir=true,ppl=[],sel=null,ids=0,T=0,maxT=-1,lastT,last,tick,fps,ui=0,tabT=0,hdT=0,poT=0,who='',logKey='';
+$('bars').innerHTML=BARS.map(b=>`<div class="m"><span>${b}</span><i><span></span></i><em>0</em></div>`).join('');
+const bars=[...document.querySelectorAll('#bars .m')];
+const EN={'تحليل الحركة':'movement analysis','الكاميرا متوقفة':'camera is off','إعادة الضبط':'recalibrate','إيقاف':'stop','الفيديو والصوت يتحللون داخل جهازك وما ينحفظون':'video and sound are analysed on your device and never saved','تشغيل الكاميرا':'start camera','ضبط المرجع: ناظر العدسة لحظة':'calibrating: look at the lens for a moment','ضبط المرجع':'calibrating',
+'العيون':'eyes','الفم':'mouth','تعابير الوجه':'facial expressions','الرأس والوقفة':'head and posture','اليدين':'hands','الحركة في آخر 20 ثانية':'movement, last 20 seconds','سجل الحركات':'movement log','الصوت والنبرة':'voice and tone','الخط البرتقالي طبقة الصوت، والأخضر مستواه. الموسيقى والضجيج وتداخل الأصوات تأثر على الدقة.':'orange is pitch, green is loudness. Music, noise and overlapping voices reduce accuracy.','مستوى الصوت':'loudness','طبقة الصوت':'pitch','تنوع النبرة':'tone variety','اتجاه النبرة':'tone direction','سرعة الكلام':'speaking pace','الوقفات':'pauses','وقت الكلام':'time speaking','يتكلم (تقديري)':'speaking (estimate)','النبرة':'tone','أعلى من المعتاد':'higher than usual','أخفض من المعتاد':'lower than usual','المعتادة':'usual','رتيبة':'flat','متوسطة التنوع':'somewhat varied','متنوعة':'varied','صاعدة':'rising','ثابت الاتجاه':'level','بطيئة تقريبًا':'slow (approx.)','متوسطة تقريبًا':'medium (approx.)','سريعة تقريبًا':'fast (approx.)','منخفض':'quiet','متوسط':'medium','عالي':'loud','فيه كلام':'speech','سكوت':'silence','يتكلم ':'speaking: ','(تقديري)':'(estimate)','سكتة طويلة':'long pause','الصوت ارتفع':'voice got louder','الصوت غير متاح':'sound not available','تحليل الصوت…':'analysing the sound…','تشغيل الصوت':'sound on','كتم الصوت':'mute',
+'اليمين واليسار من جهة الشخص نفسه.':'left and right are from the person\'s own side.','رفع فيديو':'upload video','مقارنة الأشخاص':'people compared','الفيديو والصوت ما يطلعون من جهازك. مكتبة Google للقراءة ترسل لها أرقام أداء واستخدام فقط، وتشغيلك للتحليل يعني موافقتك. استخدمه على نفسك أو على ناس موافقين.':'the video and sound never leave your device. The Google library used here sends Google performance and usage numbers only, and starting the analysis means you agree. Use it on yourself or on people who have agreed.',
+'الشخص':'person','شخص ':'person ','الأشخاص الظاهرين':'people in frame','مدة الظهور':'time visible','أغلب الوقت':'mostly','مرات لمس الوجه':'face touches','اليدين تتحرك':'hands moving','ميلان الجذع':'torso lean','التحليل متوقف':'analysis is off','انتهى المقطع':'clip finished','تشغيل':'play','إيقاف مؤقت':'pause','ما قدر المتصفح يفتح هذا الفيديو. جرّب مقطع MP4.':'the browser could not open this video. Try an MP4 clip.','مراجعة':'review','ما ظهر أحد في هذي اللحظة':'nobody visible at this moment',
+'القراءات تقريبية وتصف الحركة الظاهرة فقط، وما تحدد المشاعر أو النوايا.':'readings are approximate. They describe visible movement only, not feelings or intentions.',
+'ابتسامة':'smile','رفع الحواجب':'brows raised','عقد الحواجب':'brows lowered','فتح الفم':'mouth open','ضغط الشفايف':'lips pressed','تضييق العين':'eyes narrowed','محايد':'neutral',
+'النظر يمين ويسار':'gaze left/right','فتح العين':'eye opening','حركة الفم':'mouth movement','حركة اليدين':'hand movement',
+'نظر للكاميرا':'looking at camera','الرمش في الدقيقة':'blinks per minute','يحسب…':'counting…','اتساع الفتحة':'opening','عرض الفم':'width','التفات الرأس':'head turn','رفع وخفض الرأس':'head up/down','ميلان الرأس':'head tilt','ميلان الأكتاف':'shoulder tilt','استقامة الظهر':'back straightness','اليد اليمنى':'right hand','اليد اليسرى':'left hand','سرعة الحركة':'movement speed','لمس الوجه':'touching face',
+'غير ظاهرة':'not visible','غير ظاهر':'not visible','مغمضة':'closed','للكاميرا':'at camera','فوق':'up','تحت':'down','يسار':'left','يمين':'right',' و':' and ','النظر ':'gaze: ','الوجه خارج الإطار':'face out of frame','مفتوح شوي':'slightly open','مفتوح':'open','مغلق':'closed',
+'ملتفت يسار':'turned left','ملتفت يمين':'turned right','الرأس مايل':'head tilted','الظهر منحني':'back slouched','الأكتاف مايلة':'shoulders tilted','معتدلة':'upright','الأكتاف غير ظاهرة':'shoulders not visible','، ':', ',
+'يد على الوجه':'hand on face','يدين متقاطعة':'arms crossed','حركة سريعة':'fast movement','تتحرك':'moving','ثابتة':'still','مفتوحة':'open palm','مقبوضة':'fist','تأشير بالسبابة':'pointing','إصبعين':'two fingers','أصابع':'fingers','عالية':'high','متوسطة':'medium','منخفضة':'low','الجسم كامل':'full body','حركة الجسم':'body movement',
+'الجزء الظاهر':'visible part','الذراع اليمنى':'right arm','الذراع اليسرى':'left arm','الكوع الأيمن':'right elbow','الكوع الأيسر':'left elbow','الركبة اليمنى':'right knee','الركبة اليسرى':'left knee','الرجلين غير ظاهرة':'legs not visible','الرجلين':'legs','مرفوعة':'raised','ممدودة للجانب':'out to the side','نازلة':'down','إلى الركبة':'down to knees','إلى الخصر':'down to waist','الجزء العلوي':'upper body','غير واضح':'unclear','واقف':'standing','جالس':'sitting','منحني للأمام':'bending forward','ركبة مثنية':'knee bent','يتحرك':'moving','متقاطعة':'crossed','متباعدة':'apart','متقاربة':'together','مسكة بإصبعين':'pinch','إبهام لفوق':'thumb up',
+'نعم':'yes','لا':'no','إطار في الثانية':'fps','نقطة':'points',
+'تحميل نماذج القراءة…\nأول مرة تاخذ وقت أطول':'loading the models…\nThe first time takes longer','الوجه جاهز. باقي الجسم واليدين…':'face is ready. Loading body and hands…','الكاميرا ما تفتح من معاينة الملف.\nافتح الصفحة من رابط https مثل GitHub Pages.':'the camera cannot open from a file preview.\nOpen the page from an https link such as GitHub Pages.','اسمح باستخدام الكاميرا':'allow camera access','ما انسمح بالكاميرا. فعّلها من إعدادات الموقع.':'camera access was denied. Turn it on in the site settings.','ما لقينا كاميرا في هذا الجهاز.':'no camera found on this device.','ما اكتمل التحميل. تأكد من الإنترنت.':'loading did not finish. Check your internet connection.','توقف التحليل، وآخر القراءات باقية في اللوحة':'analysis stopped. The last readings stay on the dashboard','توقفت القراءة بسبب خطأ. جرّب مرة ثانية.':'an error stopped the analysis. Please try again.'};
+const RX=new RegExp(Object.keys(EN).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+let en=false;try{en=localStorage.hudoorLang=='en'}catch{}
+// الحسابات كلها بالعربي، والترجمة تصير عند العرض فقط
+const tr=x=>{if(!en||x==null)return x;const o=String(x).replace(RX,k=>EN[k]);return o[0]?o[0].toUpperCase()+o.slice(1):o};
+const put=(e,x)=>{e.dataset.ar=x;e.textContent=tr(x)},kept={};
+const rows=(id,a)=>(kept[id]=a,$(id).innerHTML=a.map(([k,x])=>`<div><dt>${tr(k)}</dt><dd>${tr(x)??'—'}</dd></div>`).join(''));
+const head=(id,x,w)=>{put($(id),x);$(id).className=w?'w':''};
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const D=(a,b,k)=>Math.hypot((a.x-b.x)*k,a.y-b.y),vis=p=>(p.visibility??1)>.5&&p.y<1.02&&p.y>-.02&&p.x>-.02&&p.x<1.02,
+  ang=(a,b,c)=>{const u=[a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0)],w=[c.x-b.x,c.y-b.y,(c.z||0)-(b.z||0)],n=Math.hypot(...u)*Math.hypot(...w)||1e-9;return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1]+u[2]*w[2])/n)))*180/Math.PI},dg=x=>`<bdi dir="ltr">${Math.round(x)||0}°</bdi>`,side=(x,a,b)=>dg(Math.abs(x))+(Math.abs(x)<3?'':' '+(x>0?a:b));
+function say(s,btn){$('msg').hidden=!s;put($('txt'),s||'');$('pick').hidden=$('priv').hidden=!btn}
+function reset(){ppl=[];VO={st:{},log:[]};if(!file)A=[];spk=0;pz=0;lastV=-9;med=0;sel=null;ids=0;T=0;maxT=-1;hdT=poT=0;who=logKey='';people();logs();table()}
+const mk1=()=>({id:0,col:'',hits:0,base:file?{}:null,sum:{n:0},n0:[],blinks:0,shut:false,look:0,seen:0,dur:0,smile:0,move:0,talk:0,f0:[],mo:0,gp:null,touches:0,wasT:false,modes:{},speed:0,bs:0,hist:[],st:{},log:[],trail:[],P:null,Z:null,L:null,hs:[],wr:null,pp:null,at:-9,live:false});
+const shown=()=>ppl.filter(q=>q.id);
+function people(){const a=shown();$('bar').hidden=!run||(!file&&a.length<2);const k=a.map(q=>q.id+(q.live?'+':'-')).join()+'|'+sel?.id+en;if(k==who)return;who=k;
+  $('who').innerHTML=a.map(q=>`<button data-p="${q.id}" class="${q.live?'':'gone'}" aria-pressed="${q==sel}"><i style="background:${q.col}"></i>${tr('شخص '+q.id)}</button>`).join('')}
+function logs(){const a=[...(sel?.log||[]),...VO.log].sort((x,y)=>x[0]-y[0]),k=sel?.id+':'+a.length+en;if(k==logKey)return;logKey=k;$('log').lastElementChild.innerHTML=a.slice(-200).reverse().map(([s,x])=>`<li>${file?`<button data-s="${s}"><time>${clock(s)}</time></button>`:`<time>${clock(s)}</time>`}<span>${tr(x)}</span></li>`).join('')}
+const mid=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0},sem=(f,m)=>12*Math.log2(f/m);
+const sd=a=>{const m=mid(a),b=a.map(f=>sem(f,m)).filter(x=>Math.abs(x)<9),u=b.reduce((x,y)=>x+y,0)/b.length;return Math.sqrt(b.reduce((x,y)=>x+(y-u)**2,0)/b.length)};
+const tone=x=>x<1.3?'رتيبة':x<2.8?'متوسطة التنوع':'متنوعة';
+const pc=(a,b)=>b>.7?Math.min(100,Math.round(a/b*100))+'%':'—';
+function table(){const a=shown();$('sum').hidden=!a.length||(!file&&a.length<2);
+  $('tab').innerHTML='<tr>'+['الشخص','مدة الظهور','نظر للكاميرا','ابتسامة','اليدين تتحرك','مرات لمس الوجه','أغلب الوقت',...(aok?['يتكلم (تقديري)','النبرة']:[])].map(x=>`<th>${tr(x)}</th>`).join('')+'</tr>'+a.map(q=>`<tr class="${q==sel?'on':''}"><td><b style="background:${q.col}"></b>${tr('شخص '+q.id)}</td><td>${clock(q.dur)}</td><td>${pc(q.look,q.seen)}</td><td>${pc(q.smile,q.seen)}</td><td>${pc(q.move,q.dur)}</td><td>${q.touches}</td><td>${tr(Object.entries(q.modes).sort((x,y)=>y[1]-x[1])[0]?.[0]||'غير واضح')}</td>${aok?`<td>${clock(q.talk)}</td><td>${q.f0.length>25?tr(tone(sd(q.f0)))+' · '+Math.round(mid(q.f0))+' Hz':'—'}</td>`:''}</tr>`).join('')}
+function pickP(q){if(!q)return;sel=q;ui=0;people();logs();table();if(!v.paused||!file)return;lastT=-1}
+$('who').onclick=e=>pickP(ppl.find(q=>q.id==e.target.closest('button')?.dataset.p));
+function blank(){rows('dEye',[['نظر للكاميرا'],['الرمش في الدقيقة']]);rows('dMouth',[['اتساع الفتحة'],['عرض الفم']]);rows('dBody',[['التفات الرأس'],['رفع وخفض الرأس'],['ميلان الرأس'],['ميلان الأكتاف'],['ميلان الجذع'],['استقامة الظهر']]);rows('dHand',[['سرعة الحركة'],['لمس الوجه']]);rows('dFull',FULL.map(x=>[x]));rows('dVoc',VR.map(x=>[x]));head('hVoc','—')}
+blank();
+const fixed=[],tw=document.createTreeWalker($('app'),4);
+while(tw.nextNode()){const n=tw.currentNode,e=n.parentElement;if(n.data.trim()&&n.data!='—'&&!e.closest('dl')&&e.id!='lang'){if(['stat','txt'].includes(e.id))e.dataset.ar=n.data;else fixed.push([n,n.data])}}
+function lang(){document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';$('lang').textContent=en?'عربي':'English';$('lang').lang=en?'ar':'en';document.title=tr('تحليل الحركة');
+  for(const[n,x]of fixed)n.data=tr(x);document.querySelectorAll('[data-ar]').forEach(e=>put(e,e.dataset.ar));for(const id in kept)rows(id,kept[id]);who=logKey='x';people();logs();table();if(sel)wave();voice(false,0,true);playTxt()}
+$('lang').onclick=()=>{en=!en;try{localStorage.hudoorLang=en?'en':'ar'}catch{}lang()};
+const playTxt=()=>{$('snd').textContent=tr(v.muted?'تشغيل الصوت':'كتم الصوت');$('play').textContent=tr(v.paused?'تشغيل':'إيقاف مؤقت')};
+lang();
+async function load(){
+  if(face&&pose&&hand)return;say('تحميل نماذج القراءة…\nأول مرة تاخذ وقت أطول');
+  const L=await import(LIB+'/vision_bundle.mjs'),fs=await L.FilesetResolver.forVisionTasks(LIB+'/wasm');
+  const mk=async(K,p,o)=>{const f=d=>K.createFromOptions(fs,{baseOptions:{modelAssetPath:M+p,delegate:d},runningMode:'VIDEO',...o});try{return await f('GPU')}catch{return f('CPU')}};
+  face??=await mk(L.FaceLandmarker,'face_landmarker/face_landmarker/float16/1/face_landmarker.task',{numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+  say('الوجه جاهز. باقي الجسم واليدين…');
+  pose??=await mk(L.PoseLandmarker,'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',{numPoses:1});
+  hand??=await mk(L.HandLandmarker,'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',{numHands:2});
+}
+function rms(x,a,n){let e=0;for(let i=a;i<a+n;i++)e+=x[i]*x[i];return 10*Math.log10(e/n+1e-10)}
+// تردد الصوت الأساسي بالارتباط الذاتي عند 16 كيلوهرتز
+function pitch(x,a){const W=600,lo=32,hi=228,c=new Float32Array(hi+2);let best=0;
+  for(let L=lo-1;L<=hi+1;L++){let s=0,p=0,q=0;for(let i=0;i<W;i+=2){const u=x[a+i],w=x[a+i+L];s+=u*w;p+=u*u;q+=w*w}c[L]=s/(Math.sqrt(p*q)+1e-9);if(L>=lo&&L<=hi&&c[L]>best)best=c[L]}
+  if(best<.6)return 0;for(let L=lo;L<=hi;L++)if(c[L]>best*.9&&c[L]>=c[L-1]&&c[L]>=c[L+1]){const d=c[L-1]-2*c[L]+c[L+1];return 16000/(L+(d?(c[L-1]-c[L+1])/2/d:0))}return 0}
+const FR=832;
+async function decode(f){A=[];aok=false;if(f.size>4e8||v.duration>1200)return;
+  try{say('تحليل الصوت…');const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new C(1,1,16000).decodeAudioData(await f.arrayBuffer()),x=b.getChannelData(0);
+    if(b.numberOfChannels>1){const y=b.getChannelData(1);for(let i=0;i<x.length;i++)x[i]=(x[i]+y[i])/2}
+    const n=Math.floor((x.length-FR)/800);if(n<10)return;const db=[];for(let i=0;i<n;i++)db.push(rms(x,i*800,FR));
+    const o=[...db].sort((a,b)=>a-b),fl=o[Math.floor(n*.1)],pk=o[Math.floor(n*.95)];if(pk<-60)return;const gt=Math.max(-55,Math.min(fl+8,pk-14));
+    for(let i=0;i<n;i++){A.push({t:i*HOP+.026,db:db[i],f:db[i]>gt?pitch(x,i*800):0});if(i%400==399)await new Promise(r=>setTimeout(r))}aok=true}catch(e){console.warn('audio',e);A=[]}}
+function mic(){aok=false;A=[];const tr1=stream.getAudioTracks();if(!tr1.length||!ac)return;an=ac.createAnalyser();an.fftSize=4096;ac.createMediaStreamSource(new MediaStream(tr1)).connect(an);buf=new Float32Array(4096);floor=-60;lastA=0;aok=true}
+function listen(now){if(file||!aok||now-lastA<HOP*1000)return;lastA=now;an.getFloatTimeDomainData(buf);const q=ac.sampleRate/16000,x=new Float32Array(FR),s0=4096-Math.floor(FR*q);
+  for(let i=0;i<FR;i++){const a=s0+i*q,e=Math.min(4096,Math.ceil(a+q));let m=0,k=0;for(let j=Math.max(0,Math.floor(a));j<e;j++){m+=buf[j];k++}x[i]=k?m/k:0}
+  const d=rms(x,0,FR);floor=d<floor?floor*.8+d*.2:Math.min(floor+.04,-35);A.push({t:T,db:d,f:d>Math.max(floor+9,-58)?pitch(x,0):0});while(A[0].t<T-25)A.shift()}
+const span=(a,b)=>file?A.slice(Math.max(0,Math.floor((a-.026)/HOP)+1),Math.max(0,Math.floor((b-.026)/HOP)+1)):A.filter(z=>z.t>a&&z.t<=b);
+let medT=0,FM=0;
+function voice(fresh,dt,paint){
+  if(!aok){if(paint){head('hVoc',run?'الصوت غير متاح':'—',run);rows('dVoc',VR.map(x=>[x]));if(run)vdraw([])}return}
+  const now=span(T-.35,T),on=now.filter(z=>z.f).length>=2,W=span(T-8,T),V=W.filter(z=>z.f);
+  if(fresh){for(const z of now.slice(-1))if(z.f){(VO.all??=[]).push(z.f);if(VO.all.length>1200)VO.all.shift()}
+    if(on){if(lastV>0&&T-lastV>.6)pz++;lastV=T;spk+=dt}
+    // نقدر المتكلم من حركة الفم وقت الصوت
+    const L=shown().filter(q=>q.live&&q.L);let who1=null;if(on&&L.length){const b=L.reduce((x,y)=>y.mo>x.mo?y:x);if(b.mo>.08&&(L.length<2||L.every(q=>q==b||b.mo>q.mo*1.4)))who1=b}
+    if(who1){who1.talk+=dt;const z=now.at(-1);if(z?.f){who1.f0.push(z.f);if(who1.f0.length>3000)who1.f0.shift()}}VO.who=who1||(on&&T-(VO.wt??-9)<.8?VO.who:null);if(who1)VO.wt=T;
+    if(VO.all?.length>20&&T-medT>1||T<medT){medT=T;FM=mid(VO.all||[])}
+    const pr=span(T-11,T-1).filter(z=>z.f).map(z=>z.db).sort((a,b)=>a-b),loud=pr[Math.floor(pr.length*.85)],cur=Math.max(...span(T-.5,T).map(z=>z.db));note(VO,'loud',on&&pr.length>30&&cur>loud+6?'الصوت ارتفع':'');note(VO,'gap',lastV>0&&T-lastV>2?'سكتة طويلة':'')}
+  if(!paint)return;
+  const many=shown().length>1;head('hVoc',!on?'سكوت':many&&VO.who?.id?'يتكلم شخص '+VO.who.id+' (تقديري)':'فيه كلام');
+  const c1=now.filter(z=>z.f),f=mid(c1.map(z=>z.f)),lv=Math.max(-99,...c1.map(z=>z.db)),m=FM||mid(V.map(z=>z.f)),d=f&&m?sem(f,m):0;
+  const tail=span(T-.7,T).filter(z=>z.f&&(!f||Math.abs(sem(z.f,f))<9));let dir=null;if(on&&tail.length>5){const h=tail.length>>1,e=sem(mid(tail.slice(-h).map(z=>z.f)),mid(tail.slice(0,h).map(z=>z.f)));dir=e>1?'صاعدة':e<-1?'نازلة':'ثابت الاتجاه'}
+  // عدد قمم الصوت في الثانية يقارب عدد المقاطع
+  let pk=0,lt=-1;W.forEach((z,i)=>{const a=W[i-1],b=W[i+1];if(a&&b&&z.f&&z.db>=a.db&&z.db>b.db&&z.t-lt>.11){const lo=Math.min(...W.slice(Math.max(0,i-4),i).map(q=>q.db));if(z.db-lo>2){pk++;lt=z.t}}});
+  const talk=V.length*HOP,sp=talk>2?pk/(talk*1.25):0;
+  rows('dVoc',[[VR[0],on?(lv<-38?'منخفض':lv<-20?'متوسط':'عالي'):null],[VR[1],f?`<bdi dir="ltr">${Math.round(f)} Hz</bdi> `+(d>3?'أعلى من المعتاد':d<-3?'أخفض من المعتاد':'المعتادة'):null],[VR[2],V.length>30?tone(sd(V.map(z=>z.f))):'يحسب…'],[VR[3],dir],[VR[4],sp?(sp<2.8?'بطيئة تقريبًا':sp<5?'متوسطة تقريبًا':'سريعة تقريبًا'):'يحسب…'],[VR[5],String(pz)],[VR[6],clock(spk)]]);
+  vdraw(span(T-20,T))}
+function vdraw(a){const e=$('vw'),k=devicePixelRatio||1,W=e.clientWidth,h=e.clientHeight,q=e.getContext('2d');e.width=W*k;e.height=h*k;q.scale(k,k);const X=z=>W*(1-(T-z.t)/20);
+  q.fillStyle='#2f7f78';const w=Math.max(1,W/400+.4);for(const z of a){const y=Math.max(1,Math.min(1,(z.db+65)/55)*h*.42);q.fillRect(X(z)-w,h-y,w,y)}
+  q.strokeStyle='#1f4350';q.lineWidth=1;q.font='12px sans-serif';q.direction='ltr';q.fillStyle='#8fb0b8';q.textAlign='left';const Y=f=>h*.54-(Math.log2(Math.max(70,Math.min(500,f)))-Math.log2(70))/Math.log2(500/70)*h*.5;
+  for(const f of[100,200,400]){q.beginPath();q.moveTo(0,Y(f));q.lineTo(W,Y(f));q.stroke();q.fillText(f+' Hz',4,Y(f)-3)}
+  q.strokeStyle=OR;q.lineWidth=2.4;q.lineCap='round';q.beginPath();let p=null;for(const z of a){if(z.f){if(p&&Math.abs(sem(z.f,p.f))<5&&z.t-p.t<.13)q.lineTo(X(z),Y(z.f));else{q.moveTo(X(z)-1.5,Y(z.f));q.lineTo(X(z),Y(z.f))}p=z}}q.stroke()}
+async function begin(n){
+  await load();await face.setOptions({numFaces:n});await pose.setOptions({numPoses:n});await hand.setOptions({numHands:n*2});
+  reset();blank();say('');run=true;lastT=-1;last=performance.now();tick=0;fps=30;ui=0;$('stop').disabled=false;$('zero').disabled=file;$('ctl').hidden=!file;$('cal').hidden=file;people();requestAnimationFrame(loop)}
+$('go').onclick=async()=>{
+  if(!navigator.mediaDevices?.getUserMedia)return say('الكاميرا ما تفتح من معاينة الملف.\nافتح الصفحة من رابط https مثل GitHub Pages.',1);
+  file=false;mir=true;v.className='mir';$('cam').style.aspectRatio='';
+  v.muted=true;try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  try{say('اسمح باستخدام الكاميرا');const vc={facingMode:'user',width:{ideal:640},height:{ideal:480}},gm=a=>navigator.mediaDevices.getUserMedia({video:vc,audio:a});
+    // لو انرفض المايك نكمل بالكاميرا بس
+    stream=await gm({echoCancellation:false,noiseSuppression:false,autoGainControl:false}).catch(()=>gm(false));
+    v.srcObject=new MediaStream(stream.getVideoTracks());v.playbackRate=1;await v.play();await begin(1);mic()}
+  catch(e){console.error(e);halt();return say(e.name=='NotAllowedError'?'ما انسمح بالكاميرا. فعّلها من إعدادات الموقع.':e.name=='NotFoundError'?'ما لقينا كاميرا في هذا الجهاز.':'ما اكتمل التحميل. تأكد من الإنترنت.',1)}};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  file=true;mir=false;v.className='';url=URL.createObjectURL(f);
+  try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no({name:'bad'});v.src=url;v.load()});if(!v.videoWidth)throw{name:'bad'}
+    $('cam').style.aspectRatio=Math.max(.8,Math.min(1.78,v.videoWidth/v.videoHeight));$('seek').max=v.duration;
+    v.muted=true;await decode(f);await begin(4);v.currentTime=0;v.playbackRate=+$('rate').dataset.r||1;await v.play().catch(()=>{});playTxt()}
+  catch(e){console.error(e);halt();say(e.name=='bad'?'ما قدر المتصفح يفتح هذا الفيديو. جرّب مقطع MP4.':'ما اكتمل التحميل. تأكد من الإنترنت.',1)}};
+function halt(){run=false;v.onerror=v.onloadeddata=null;v.pause();stream?.getTracks().forEach(x=>x.stop());stream=null;v.srcObject=null;if(url){URL.revokeObjectURL(url);url=null;v.removeAttribute('src');v.load()}g.clearRect(0,0,c.width,c.height);$('stop').disabled=$('zero').disabled=true;$('cal').hidden=$('bar').hidden=true;put($('stat'),'التحليل متوقف')}
+$('stop').onclick=()=>{halt();table();say('توقف التحليل، وآخر القراءات باقية في اللوحة',1)};
+$('zero').onclick=()=>reset();
+$('snd').onclick=()=>{v.muted=!v.muted;playTxt()};
+$('play').onclick=()=>v.paused?v.play():v.pause();
+v.onplay=v.onpause=playTxt;v.onended=()=>{playTxt();table();people();put($('stat'),clock(T)+'  ·  انتهى المقطع')};
+$('rate').onclick=()=>{const n={1:.5,.5:.25,.25:1}[$('rate').dataset.r||1];$('rate').dataset.r=n;$('rate').textContent=n+'×';v.playbackRate=n};
+$('seek').oninput=()=>{v.currentTime=+$('seek').value};
+// بعد القفز نرجع كل شخص لمكانه المسجل في تلك اللحظة
+v.onseeked=()=>{if(!file)return;const x=v.currentTime;for(const q of ppl){let b=null;for(const a of q.trail)if(!b||Math.abs(a[0]-x)<Math.abs(b[0]-x))b=a;const ok=b&&Math.abs(b[0]-x)<.6;q.at=ok?x:-9;if(ok)[,q.x,q.y,q.w]=b;q.P=q.L=q.wr=q.pp=null;q.hs=[]}};
+$('log').onclick=e=>{const b=e.target.closest('button');if(b&&file&&run)v.currentTime=Math.max(0,+b.dataset.s)};
+c.onclick=e=>{const b=c.getBoundingClientRect(),z=Math.min(b.width/c.width,b.height/c.height),x=((e.clientX-b.left-b.width/2)/z+c.width/2)/c.width,y=((e.clientY-b.top-b.height/2)/z+c.height/2)/c.height,X=mir?1-x:x;
+  pickP(shown().filter(q=>q.live).map(q=>[q,Math.hypot((q.x-X)*c.width/c.height,Math.max(0,Math.abs(y-q.y)-q.w*1.5))]).sort((a,b)=>a[1]-b[1])[0]?.[0])};
+addEventListener('pagehide',()=>run&&halt());
+
+// ربط كل وجه وجسم ويد بنفس الشخص من لحظة للثانية حسب المكان فقط
+function assign(dets,list,k,put1,fresh){
+  const pairs=[];dets.forEach((d,i)=>list.forEach(q=>{const far=Math.hypot((d.x-q.x)*k,d.y-q.y);if(!file||far<Math.max(.07,Math.max(d.w,q.w)*1.1))pairs.push([far,i,q])}));
+  const ui1=new Set,uq=new Set;for(const[,i,q]of pairs.sort((a,b)=>a[0]-b[0]))if(!ui1.has(i)&&!uq.has(q)){ui1.add(i);uq.add(q);put1(q,dets[i])}
+  if(fresh)dets.forEach((d,i)=>{if(ui1.has(i)||(!file&&ppl.length))return;const q=mk1();ppl.push(q);put1(q,d)})}
+function track(f,k,isPose,fresh){
+  const near=()=>ppl.filter(q=>!file||T-q.at<1.5&&T-q.at>-.1),set=(q,d)=>{q.x=d.x;q.y=d.y;q.w=d.w;q.at=T};
+  if(isPose){const R=pose.detectForVideo(v,last),ds=[];(R.landmarks||[]).forEach((o,i)=>{const w=Math.max(D(o[11],o[12],k),D(o[7],o[8],k)*1.8,.02),d={x:o[0].x,y:o[0].y,w,o,z:R.worldLandmarks?.[i]};if(!ds.some(e=>Math.hypot((e.x-d.x)*k,e.y-d.y)<w*.35))ds.push(d)});
+    const hd=T-poT;poT=T;const had=new Set;assign(ds,near(),k,(q,d)=>{had.add(q);let m=0;if(q.pp&&hd>0&&hd<1){const n=[11,12,23,24,25,26,27,28].filter(i=>vis(d.o[i])&&vis(q.pp[i]));if(n.length)m=n.reduce((x,i)=>x+D(d.o[i],q.pp[i],k),0)/n.length/w0(d)/hd}q.bs=q.bs*.8+m*.2;q.pp=q.P=d.o;q.Z=d.z||d.o;q.hits++;set(q,d)},fresh);
+    for(const q of ppl)if(!had.has(q))q.P=q.pp=null}
+  const fs=(f.faceLandmarks||[]).map((l,i)=>({x:l[1].x,y:l[1].y,w:D(l[234],l[454],k)*2,l,b:f.faceBlendshapes?.[i],m:f.facialTransformationMatrixes?.[i]}));
+  for(const q of ppl)q.L=null;assign(fs,near(),k,(q,d)=>{q.L=d;q.hits++;if(!q.P)set(q,d);else q.at=T},fresh);
+  if(!isPose){const R=hand.detectForVideo(v,last),hd=T-hdT;hdT=T;for(const q of ppl)q.hs=[];
+    (R.landmarks||[]).forEach((h,i)=>{let b=null,bd=1e9;for(const q of near()){const w=q.P?[15,16].map(n=>D(h[0],q.P[n],k)):[Math.hypot((h[0].x-q.x)*k,h[0].y-q.y)/2.5],m=Math.min(...w);if(m<bd&&(!file||m<Math.max(.06,q.w*.8))){bd=m;b=q}}if(b&&b.hs.length<2)b.hs.push({h,z:R.worldLandmarks?.[i]||h})});
+    for(const q of ppl){let m=0;const ps=q.hs.map(x=>x.h[0]);if(q.wr?.length&&hd>0&&hd<1)for(const a of ps){const n=Math.min(...q.wr.map(b=>D(a,b,k)));if(n<q.w*2)m=Math.max(m,n/(q.w||.4)/hd)}q.wr=ps;q.speed=q.speed*.7+m*.3}}
+  // ما نعرض الشخص إلا بعد ما يثبت، ونحذف اللقطات العابرة
+  ppl=ppl.filter(q=>q.id||T-q.at<1.5||!fresh);
+  for(const q of ppl){const l=q.L?.l,z=l?D(l[13],l[14],k)/(D(l[234],l[454],k)||1e-6):null,e=T-(q.gt??T);if(z!=null&&q.gp!=null&&e>0&&e<.5)q.mo+=(Math.abs(z-q.gp)/e-q.mo)*Math.min(1,e/.5);q.gp=z;q.gt=T;
+    q.live=!!(q.L||q.P)&&Math.abs(T-q.at)<.5;if(!q.id&&q.hits>(file?7:1)){q.id=++ids;q.col=COL[(q.id-1)%COL.length];sel??=q}
+    if(file&&q.live&&fresh&&!(q.trail.at(-1)?.[0]>T-.2))q.trail.push([T,q.x,q.y,q.w])}
+}
+const w0=d=>d.w||.3;
+
+function read(S,k){
+  const r={hs:S.hs.map(x=>x.h)},l=S.L?.l,p=S.P;
+  if(l){
+    const b={};for(const x of S.L.b?.categories||[])b[x.categoryName]=x.score;
+    const s=n=>b[n]||0,two=n=>(s(n+'Left')+s(n+'Right'))/2,m=S.L.m?.data,q=180/Math.PI;
+    r.l=l;r.shut=two('eyeBlink');r.gx=(s('eyeLookOutLeft')+s('eyeLookInRight')-s('eyeLookInLeft')-s('eyeLookOutRight'))/2; // الموجب = يسار الشخص
+    r.gy=two('eyeLookUp')-two('eyeLookDown');
+    if(m){r.yaw=Math.atan2(m[8],m[10])*q;r.pitch=Math.asin(Math.max(-1,Math.min(1,m[9])))*q}
+    r.roll=Math.atan2(l[263].y-l[33].y,(l[263].x-l[33].x)*k)*q;
+    const fw=D(l[234],l[454],k)||1e-6;r.gap=D(l[13],l[14],k)/fw;r.mw=D(l[61],l[291],k)/fw;
+    r.b=[two('mouthSmile'),Math.max(s('browInnerUp'),two('browOuterUp')),two('browDown'),s('jawOpen'),two('mouthPress'),two('eyeSquint')];
+    const xs=OVAL.map(i=>l[i].x),ys=OVAL.map(i=>l[i].y);r.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  }
+  if(p&&vis(p[11])&&vis(p[12])){const w=D(p[11],p[12],k)||1e-6;r.p=p;r.w=w;r.tilt=Math.atan2(p[11].y-p[12].y,(p[11].x-p[12].x)*k)*180/Math.PI;r.neck=((p[11].y+p[12].y)/2-(p[7].y+p[8].y)/2)/w;
+    r.cross=vis(p[15])&&vis(p[16])&&p[15].y<1&&p[16].y<1&&p[15].x<p[16].x-.05&&Math.abs(p[15].y-p[16].y)<w*.5}
+  r.hand={};r.hs.forEach((h,i)=>{
+    const q=S.hs[i].z,ext=[[1,2,4],[5,6,8],[9,10,12],[13,14,16],[17,18,20]].map(([a,b,c],n)=>Math.max(0,Math.min(1,(ang(q[a],q[b],q[c])-(n?70:125))/(n?95:45))));
+    const up=ext.slice(1).map(e=>e>.65),n=up.filter(Boolean).length,th=ext[0]>.6,size=D(h[0],h[9],k)||1e-6,pinch=D(h[4],h[8],k)/size<.28;
+    let side=h[0].x>S.x?'L':'R';if(p&&vis(p[15])&&vis(p[16]))side=D(h[0],p[15],k)<D(h[0],p[16],k)?'L':'R';if(r.hand[side])side=side=='L'?'R':'L';
+    r.hand[side]=pinch&&n>=2?'مسكة بإصبعين':n==4?'مفتوحة':n==0?(th&&h[4].y<h[3].y&&h[4].y<h[6].y-size*.2?'إبهام لفوق':'مقبوضة'):n==1&&up[0]?'تأشير بالسبابة':n==2&&up[0]&&up[1]?'إصبعين':n+(th?1:0)+' أصابع';
+    (r.fin??={})[side]={h};
+    if(r.box&&[4,8,12].some(n=>h[n].x>r.box[0]&&h[n].x<r.box[2]&&h[n].y>r.box[1]&&h[n].y<r.box[3]))r.touch=true});
+  const o=S.P,z=S.Z;
+  if(o){const A=(...i)=>i.every(n=>vis(o[n]))?ang(...i.map(n=>z[n])):null,b=r.full={};
+    b.eR=A(12,14,16);b.eL=A(11,13,15);b.kR=A(24,26,28);b.kL=A(23,25,27);const hp=[A(12,24,26),A(11,23,25)].filter(x=>x!=null),kn=[b.kR,b.kL].filter(x=>x!=null),av=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    const arm=(s,e,w)=>!vis(o[s])||!vis(o[w])?null:o[w].y<o[s].y?'مرفوعة':Math.abs(o[w].x-o[s].x)*k>(r.w||.3)*.9?'ممدودة للجانب':'نازلة';b.aR=arm(12,14,16);b.aL=arm(11,13,15);
+    const hips=vis(o[23])&&vis(o[24]),knees=vis(o[25])||vis(o[26]),feet=vis(o[27])&&vis(o[28]);
+    b.part=feet&&hips&&r.w?'الجسم كامل':knees?'إلى الركبة':hips?'إلى الخصر':r.w?'الجزء العلوي':'غير واضح';
+    b.pose=!hp.length||!kn.length?(knees?'غير واضح':'الرجلين غير ظاهرة'):av(hp)>150&&av(kn)>150?'واقف':av(hp)<135&&av(kn)<145?'جالس':av(hp)<140?'منحني للأمام':'ركبة مثنية';
+    b.legs=!feet?null:o[27].x<o[28].x-.02?'متقاطعة':r.w&&Math.abs(o[27].x-o[28].x)*k>r.w*1.3?'متباعدة':'متقاربة';
+    if(vis(o[11])&&vis(o[12])&&hips)r.trunk=Math.atan2(Math.abs(o[11].x+o[12].x-o[23].x-o[24].x)*k,o[23].y+o[24].y-o[11].y-o[12].y)*180/Math.PI;
+    if(S.bs>.5&&feet&&b.pose!='جالس')b.pose+='، يتحرك'}
+  return r}
+// يسجل التغيير بعد ما يثبت نصف ثانية
+function note(S,k,x){const s=S.st[k]??={v:'',c:x,t:T};if(x!==s.c){s.c=x;s.t=T}else if(x!==s.v&&T-s.t>.5){s.v=x;if(x)S.log.push([s.t,x])}}
+
+function judge(S,r,dt,fresh,paint){
+  const st=S.st,add=fresh?dt:0;S.dur+=add;
+  const ks=['gx','gy','yaw','pitch','roll','tilt','neck'];
+  // الكاميرا: نقارن بجلسة البداية. الفيديو: ما فيه مرجع، فنقرأ الزوايا كما هي
+  if(!S.base){const sum=S.sum;if(r.l?r.shut<.5:r.p){sum.n+=dt;for(const k of ks)if(r[k]!=null){const a=sum[k]??=[0,0];a[0]+=r[k];a[1]++}}if(sum.n>1.5){S.base={};for(const k of ks)if(sum[k])S.base[k]=sum[k][0]/sum[k][1]}}
+  if(!file&&S.base&&r.p&&S.base.neck==null){S.base.neck=r.neck;S.base.tilt=r.tilt}
+  const base=S.base,speed=r.hs.length||r.p?S.speed:0;
+  const d=k=>r[k]==null?0:r[k]-(base?.[k]??(k=='neck'?r[k]:0));
+  let gaze='غير ظاهرة',off=true,x=0,y=0;
+  if(r.l){
+    const cl=r.shut>.5;if(fresh){if(cl&&!S.shut)S.blinks++;S.shut=cl}
+    x=d('gx')+d('yaw')/50;y=d('gy')+d('pitch')/45;
+    if(cl){gaze=st.g||'مغمضة';off=st.o;x=st.x||0;y=st.y||0}
+    else{gaze=[y>.35?'فوق':y<-.35?'تحت':'',x>.3?'يسار':x<-.3?'يمين':''].filter(Boolean).join(' و')||'للكاميرا';off=gaze!='للكاميرا';st.g=gaze;st.o=off;st.x=x;st.y=y}
+    S.seen+=add;if(!off)S.look+=add;if(r.b[0]>.4)S.smile+=add;
+  }
+  const mx=r.b?r.b.indexOf(Math.max(...r.b)):0,expr=!r.b?'غير ظاهر':r.b[mx]>.4?BARS[mx]:'محايد';
+  const slump=file?r.trunk>22&&/واقف|جالس|غير ظاهرة/.test(r.full?.pose):r.p&&base&&r.neck<base.neck*.82,lean=r.p&&Math.abs(d('tilt'))>7,turn=Math.abs(d('yaw'))>15,til=Math.abs(d('roll'))>10;
+  const body=[turn&&(d('yaw')>0?'ملتفت يسار':'ملتفت يمين'),til&&'الرأس مايل',slump&&'الظهر منحني',lean&&'الأكتاف مايلة'].filter(Boolean);
+  const hw=r.touch?'يد على الوجه':r.cross?'يدين متقاطعة':speed>1.6?'حركة سريعة':speed>.35?'تتحرك':r.hs.length?'ثابتة':'غير ظاهرة';
+  if(fresh){if(speed>.35&&r.hs.length)S.move+=add;if(r.touch&&!S.wasT&&T-(S.lt??-9)>1){S.touches++}if(r.touch)S.lt=T;S.wasT=r.touch;const m=r.full?.pose?.split('،')[0];if(m&&!/غير/.test(m))S.modes[m]=(S.modes[m]||0)+add}
+  if(base&&fresh){note(S,'eye',r.l?'النظر '+gaze:'الوجه خارج الإطار');note(S,'face',expr=='محايد'||!r.l?'':expr);note(S,'body',body.join('، '));note(S,'hand',/يد|سريعة/.test(hw)?hw:'');
+    for(const[h,n]of[['R','اليد اليمنى'],['L','اليد اليسرى']]){const x=r.hand[h];note(S,'g'+h,x&&x!='مقبوضة'?n+': '+x:'')}
+    const f=r.full;note(S,'pose',f&&!/غير/.test(f.pose)?f.pose:'');note(S,'aR',f?.aR=='مرفوعة'?'الذراع اليمنى مرفوعة':'');note(S,'aL',f?.aL=='مرفوعة'?'الذراع اليسرى مرفوعة':'')}
+  if(fresh)S.hist.push([T,r.l?-x:0,r.l?1-r.shut:0,r.l?Math.min(1,r.gap*4):0,Math.min(1,speed/2.5),Math.min(1,S.bs/1.5)]);if(!file)while(S.hist[0]?.[0]<T-20)S.hist.shift();
+  if(!paint)return;
+  $('cal').hidden=!!base;if(!base)put($('stat'),'ضبط المرجع');
+  head('hEye',gaze,off);head('hFace',expr);head('hMouth',!r.l?'غير ظاهر':r.gap>.12?'مفتوح':r.gap>.03?'مفتوح شوي':'مغلق');
+  head('hBody',body[0]||(r.p?'معتدلة':'الأكتاف غير ظاهرة'),body.length||!r.p);head('hHand',hw,r.touch||r.cross||speed>1.6);
+  rows('dEye',[['نظر للكاميرا',S.seen>1?pc(S.look,S.seen):null],['الرمش في الدقيقة',S.seen>15?Math.round(S.blinks/S.seen*60):'يحسب…']]);
+  rows('dMouth',[['اتساع الفتحة',r.l&&Math.round(r.gap*100)+'%'],['عرض الفم',r.l&&Math.round(r.mw*100)+'%']]);
+  bars.forEach((e,i)=>{const q=Math.round((r.b?.[i]||0)*100);e.querySelector('i span').style.width=q+'%';e.lastChild.textContent=q});
+  rows('dBody',[['التفات الرأس',r.yaw!=null?side(d('yaw'),'يسار','يمين'):null],['رفع وخفض الرأس',r.pitch!=null?side(d('pitch'),'فوق','تحت'):null],['ميلان الرأس',r.l?dg(d('roll')):null],['ميلان الأكتاف',r.p?dg(d('tilt')):null],['ميلان الجذع',r.trunk!=null?dg(r.trunk):null],['استقامة الظهر',r.p&&base?.neck?Math.min(100,Math.round(r.neck/base.neck*100))+'%':null]]);
+  rows('dHand',[['سرعة الحركة',speed>1.6?'عالية':speed>.35?'متوسطة':'منخفضة'],['لمس الوجه',r.touch?'نعم':'لا']]);
+  const f=r.full||{},an=x=>x==null?'غير ظاهرة':dg(x);head('hFull',r.full?f.pose:'غير ظاهر',!r.full);
+  rows('dFull',FULL.map((n,i)=>[n,[f.part,f.aR||'غير ظاهرة',f.aL||'غير ظاهرة',an(f.eR),an(f.eL),an(f.kR),an(f.kL),f.legs||'غير ظاهرة'][i]]));
+  for(const h of'RL'){const x=r.fin?.[h];head('g'+h,r.hand[h]||'غير ظاهرة',!x);mini($('h'+h),x?.h)}
+  pad(x,y,off,r.l);wave();
+}
+function path(q,l,ids,X,Y,close){q.beginPath();ids.forEach((i,n)=>n?q.lineTo(X(l[i]),Y(l[i])):q.moveTo(X(l[i]),Y(l[i])));if(close)q.closePath();q.stroke()}
+function crop(id,l,ids,mar,fn){
+  const e=$(id),q=e.getContext('2d'),W=v.videoWidth,h=v.videoHeight;q.clearRect(0,0,e.width,e.height);if(!l)return;
+  const xs=ids.map(i=>l[i].x*W),ys=ids.map(i=>l[i].y*h),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  let w=(Math.max(...xs)-Math.min(...xs))*mar;w=Math.max(w,(Math.max(...ys)-Math.min(...ys))*mar*e.width/e.height,20);const z=e.width/w,X=p=>e.width/2-(mir?1:-1)*(p.x*W-cx)*z,Y=p=>e.height/2+(p.y*h-cy)*z;
+  q.save();q.translate(e.width/2,e.height/2);q.scale(mir?-z:z,z);q.globalAlpha=.6;q.drawImage(v,-cx,-cy);q.restore();q.lineWidth=2;fn(q,X,Y)}
+function pad(x,y,off,on){const e=$('pad'),q=e.getContext('2d'),s=e.width,m=s/2;q.clearRect(0,0,s,s);q.strokeStyle='#1f4350';q.lineWidth=2;for(const r of[.3,.62,.94]){q.beginPath();q.arc(m,m,m*r,0,7);q.stroke()}
+  q.beginPath();q.moveTo(m,4);q.lineTo(m,s-4);q.moveTo(4,m);q.lineTo(s-4,m);q.stroke();if(!on)return;const n=Math.max(1,Math.hypot(x,y)),X=m-(mir?1:-1)*x/n*m*.88,Y=m-y/n*m*.88;q.strokeStyle=q.fillStyle=off?OR:TEAL;q.lineWidth=4;q.beginPath();q.moveTo(m,m);q.lineTo(X,Y);q.stroke();q.beginPath();q.arc(X,Y,9,0,7);q.fill()}
+function mini(e,l){const q=e.getContext('2d'),W=e.width,h=e.height,vw=v.videoWidth,vh=v.videoHeight;q.clearRect(0,0,W,h);if(!l)return;
+  const xs=l.map(p=>p.x*vw),ys=l.map(p=>p.y*vh),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),z=Math.min((W-50)/(x1-x0||1),(h-40)/(y1-y0||1)),X=p=>W/2-(mir?1:-1)*(p.x*vw-(x0+x1)/2)*z,Y=p=>h/2+(p.y*vh-(y0+y1)/2)*z;
+  q.save();q.translate(W/2,h/2);q.scale(mir?-z:z,z);q.globalAlpha=.45;q.drawImage(v,-(x0+x1)/2,-(y0+y1)/2);q.restore();q.lineWidth=4;q.lineJoin='round';
+  q.strokeStyle='#ff8fa3';for(const f of FING)path(q,l,f,X,Y);l.forEach((p,i)=>{q.fillStyle=i&&i%4==0?OR:'#fff';q.beginPath();q.arc(X(p),Y(p),i&&i%4==0?8:5,0,7);q.fill()})}
+function wave(){const e=$('w'),k=devicePixelRatio||1,W=e.clientWidth,h=e.clientHeight,q=e.getContext('2d');e.width=W*k;e.height=h*k;q.scale(k,k);const lab=118,rh=h/ROWS.length;q.font='13px "IBM Plex Sans Arabic",Tahoma';q.direction=en?'ltr':'rtl';q.textAlign=en?'left':'right';q.textBaseline='middle';
+  ROWS.forEach(([n,col,mid],i)=>{const y0=i*rh;q.fillStyle='#8fb0b8';q.fillText(tr(n),en?8:W-8,y0+rh/2);q.strokeStyle='#1f4350';q.lineWidth=1;q.beginPath();q.moveTo(0,y0+rh);q.lineTo(W,y0+rh);q.stroke();q.strokeStyle=col;q.lineWidth=1.8;q.beginPath();
+    (sel?.hist||[]).filter(a=>a[0]<=T+.01&&a[0]>T-20).forEach((a,j)=>{const x=(en?lab:0)+(W-lab)*(1-(T-a[0])/20),z=Math.max(-1,Math.min(1,a[i+1])),y=mid?y0+rh/2-z*rh*.4:y0+rh-5-z*(rh-10);j?q.lineTo(x,y):q.moveTo(x,y)});q.stroke()})}
+function draw(S,r,on){
+  const W=c.width,h=c.height,X=p=>(mir?1-p.x:p.x)*W,Y=p=>p.y*h,u=Math.max(.8,W/640)*(on?1:.75);g.globalAlpha=on?1:.75;g.lineWidth=2*u;
+  const dot=(p,s,col)=>{g.fillStyle=col;g.beginPath();g.arc(X(p),Y(p),s*u,0,7);g.fill()},o=S.P;
+  if(o){g.strokeStyle=S.col;for(const[a,b]of BONES)if(vis(o[a])&&vis(o[b]))path(g,o,[a,b],X,Y);for(let i=11;i<33;i++)if((i<17||i>22)&&vis(o[i]))dot(o[i],3.5,S.col)}
+  for(const l of r.hs){g.strokeStyle='#ff8fa3';for(const f of FING)path(g,l,f,X,Y);l.forEach(p=>dot(p,2,'#fff'))}
+  let top=[X({x:S.x}),(S.y-S.w*.8)*h];
+  if(r.l){g.fillStyle='#74d8ca99';for(let i=0;i<468;i+=on?2:6)g.fillRect(X(r.l[i])-.7*u,Y(r.l[i])-.7*u,1.4*u,1.4*u);g.strokeStyle=TEAL;g.lineWidth=1.2*u;for(const a of[...ring,...LIP])path(g,r.l,a,X,Y,1);if(r.l[473]){dot(r.l[468],2,OR);dot(r.l[473],2,OR)}
+    const m=8*u,xa=X({x:r.box[0]}),xb=X({x:r.box[2]}),x0=Math.min(xa,xb)-m,y0=r.box[1]*h-m,x1=Math.max(xa,xb)+m,y1=r.box[3]*h+m,n=Math.min(16*u,(x1-x0)/3);top=[(x0+x1)/2,y0];g.strokeStyle=ppl.length>1?S.col:TEAL;g.lineWidth=2.5*u;g.beginPath();for(const[a,b,p,q]of[[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]]){g.moveTo(a+n*p,b);g.lineTo(a,b);g.lineTo(a,b+n*q)}g.stroke()}
+  if(shown().length>1){const z=9*u,x=top[0],y=Math.max(z+2,top[1]-z-4*u);g.fillStyle=S.col;g.beginPath();g.arc(x,y,z,0,7);g.fill();g.fillStyle='#07151c';g.font=`700 ${12*u}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(S.id,x,y)}
+  g.globalAlpha=1}
+function zoom(r){
+  crop('eyes',r.l,ring.flat(),1.25,(q,a,b)=>{q.strokeStyle=TEAL;for(const s of ring)path(q,r.l,s,a,b,1);q.strokeStyle=OR;if(r.l[477])for(const s of[[469,470,471,472],[474,475,476,477]])path(q,r.l,s,a,b,1)});
+  crop('mouth',r.l,LIP[0],1.5,(q,a,b)=>{q.strokeStyle=TEAL;for(const s of LIP)path(q,r.l,s,a,b,1);q.lineWidth=1;LIP[0].forEach((n,i)=>path(q,r.l,[n,LIP[1][i]],a,b))});
+}
+function loop(now){
+  if(!run)return;
+  if(v.currentTime!==lastT&&v.videoWidth&&!v.seeking){
+    const raw=(now-last)/1000,k=v.videoWidth/v.videoHeight,old=T;last=now;lastT=v.currentTime;if(raw>0&&raw<2)fps=fps*.9+.1/raw;
+    T=file?v.currentTime:T+Math.min(raw,.25);const fresh=T>maxT,dt=Math.min(.5,Math.max(0,T-old));if(fresh)maxT=T;
+    try{
+      track(face.detectForVideo(v,now),k,++tick%2,fresh);
+      const z=Math.min(1,1280/v.videoWidth);c.width=v.videoWidth*z;c.height=v.videoHeight*z;
+      const paint=now-ui>120;if(paint)ui=now;let done=false;
+      const a=shown();
+      for(const q of a)if(q.live){const r=read(q,k),on=q==sel;draw(q,r,on);if(on){zoom(r);done=true}judge(q,r,dt,fresh,on&&paint)}
+      if(sel&&!done&&paint){const r={hs:[],hand:{}};zoom(r);judge(sel,r,0,false,true)}
+      listen(now);voice(fresh,dt,paint);
+      if(paint){people();logs();const n=a.filter(q=>q.live).length;
+        if(!sel||sel.base)put($('stat'),`${clock(T)}  ·  ${Math.round(fps)} إطار في الثانية  ·  الأشخاص الظاهرين: ${n}`+(file&&v.ended?'  ·  انتهى المقطع':!fresh?'  ·  مراجعة':''));
+        if(now-tabT>600||v.paused){tabT=now;table()}
+        if(file){$('seek').value=T;$('tm').textContent=clock(T)+' / '+clock(v.duration)}}
+    }catch(e){console.error(e);halt();return say('توقفت القراءة بسبب خطأ. جرّب مرة ثانية.',1)}
+  }
+  requestAnimationFrame(loop)}
+</script>
+</body>
+</html>
